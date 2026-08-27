@@ -1224,8 +1224,9 @@ async function saveManual(){
   } catch(e){ console.warn('JSONBin save error', e); }
 }
 
-loadManual().then(() => {
-  // Carrega CRDs salvos e atualiza telas
+loadManual().then(async () => {
+  // Carrega usuários e CRDs salvos do JSONBin
+  await loadUsuarios();
   loadCRDs();
   renderDashboard();
   renderRateio();
@@ -1942,17 +1943,38 @@ function showToast(msg,type=''){
 // ═══════════════════════════════════════
 function hashSenha(s){ let h=0; for(let i=0;i<s.length;i++){h=Math.imul(31,h)+s.charCodeAt(i)|0} return h.toString(36); }
 
+// Usuários armazenados no JSONBin (compartilhado entre todos)
+let USERS_CACHE = null;
+
 function getUsuarios(){
-  const raw = localStorage.getItem('ctaxas_users');
-  if(raw) return JSON.parse(raw);
-  const defaults = [
-    { user:'cristiano', nome:'Cristiano Uceda', senhaHash: hashSenha('Aguia@2026'), admin: true },
-    { user:'julio',     nome:'Julio Cezar',      senhaHash: hashSenha('Aguia@2026'), admin: false },
-  ];
-  localStorage.setItem('ctaxas_users', JSON.stringify(defaults));
-  return defaults;
+  if(USERS_CACHE) return USERS_CACHE;
+  // Fallback: só cristiano enquanto carrega
+  return [{ user:'cristiano', nome:'Cristiano Uceda', senhaHash: hashSenha('Aguia@2026'), admin: true }];
 }
-function salvarUsuarios(users){ localStorage.setItem('ctaxas_users', JSON.stringify(users)); }
+
+async function loadUsuarios(){
+  try {
+    const u = MANUAL_VALS['sys_users'];
+    if(u){
+      USERS_CACHE = JSON.parse(u);
+    } else {
+      // Primeira vez: cria usuário padrão
+      USERS_CACHE = [
+        { user:'cristiano', nome:'Cristiano Uceda', senhaHash: hashSenha('Aguia@2026'), admin: true },
+      ];
+      MANUAL_VALS['sys_users'] = JSON.stringify(USERS_CACHE);
+      await saveManual();
+    }
+  } catch(e){ console.warn('Erro ao carregar usuários:', e); }
+}
+
+async function salvarUsuarios(users){
+  USERS_CACHE = users;
+  try {
+    MANUAL_VALS['sys_users'] = JSON.stringify(users);
+    await saveManual();
+  } catch(e){ console.warn('Erro ao salvar usuários:', e); }
+}
 function getSessionAtual(){ const s=sessionStorage.getItem('ctaxas_session'); return s?JSON.parse(s):null; }
 
 function fazerLogin(){
@@ -2017,10 +2039,10 @@ function adicionarUsuario(){
   showToast('✅ Usuário '+nome+' criado!','ok');
 }
 
-function removerUsuario(idx){
+async function removerUsuario(idx){
   const users=getUsuarios();
   if(!confirm('Remover "'+users[idx].nome+'"?')) return;
-  users.splice(idx,1); salvarUsuarios(users); renderUsuarios();
+  users.splice(idx,1); await salvarUsuarios(users); renderUsuarios();
   showToast('Usuário removido!','ok');
 }
 
