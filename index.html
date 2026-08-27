@@ -1165,11 +1165,27 @@ function addCRDRow(){
   },60);
 }
 
-function saveCRD(){
-  EMPRESAS[editIdx].crds = editCRDs;
+async function saveCRD(){
+  EMPRESAS[editIdx].crds = JSON.parse(JSON.stringify(editCRDs));
+  try {
+    const codEmp = EMPRESAS[editIdx].cod;
+    MANUAL_VALS['crds|' + codEmp] = JSON.stringify(editCRDs);
+    await saveManual();
+    showToast('✅ CRDs salvos com sucesso!','ok');
+  } catch(e){
+    showToast('⚠️ Erro ao salvar CRDs','warn');
+  }
   closeMoCRDBtn();
   renderRateio();
-  showToast('✅ CRDs salvos com sucesso!','ok');
+}
+
+async function loadCRDs(){
+  try {
+    EMPRESAS.forEach(e => {
+      const saved = MANUAL_VALS['crds|' + e.cod];
+      if(saved){ try { e.crds = JSON.parse(saved); } catch(err){} }
+    });
+  } catch(e){ console.warn('Erro ao carregar CRDs:', e); }
 }
 
 function closeMoCRD(e){ if(e.target.id==='moCRD') closeMoCRDBtn(); }
@@ -1209,6 +1225,10 @@ async function saveManual(){
 }
 
 loadManual().then(() => {
+  // Carrega CRDs salvos e atualiza telas
+  loadCRDs();
+  renderDashboard();
+  renderRateio();
   if(document.getElementById('sec-controle-sad') &&
      document.getElementById('sec-controle-sad').style.display !== 'none') buildCtrl('sad');
   if(document.getElementById('sec-controle-rec') &&
