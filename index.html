@@ -1463,6 +1463,8 @@ function coletarLinhas(){
 }
 
 // Monta XML do payload SAD (NEWNOTAFISCALENTRADA)
+// Item da SAD por empresa (padrão IE-007). Pallas usa 'INSUMO 02' (item da SAD manual)
+const ITEM_POR_EMPRESA = { '02': 'INSUMO 02' };
 function montarPayloadSAD(e, linha, tipoRateio, valorTotal, crdsGrupo, sessionId){
   const TD_MAP = { '509':'TD-0000509','510':'TD-0000510','511':'TD-0000511','512':'TD-0000512' };
   const tipoDoc = TD_MAP[tipoRateio] || 'TD-0000509';
@@ -1535,7 +1537,7 @@ function montarPayloadSAD(e, linha, tipoRateio, valorTotal, crdsGrupo, sessionId
     + '<NotaFiscalItem>'
     + '<SDTNotaFiscalItem.SDTNotaFiscalItemItem>'
     + '<NotaFiscalItemTipo>E000</NotaFiscalItemTipo>'
-    + '<NotaFiscalItemCod>IE-007</NotaFiscalItemCod>'
+    + '<NotaFiscalItemCod>'+(ITEM_POR_EMPRESA[e.cod]||'IE-007')+'</NotaFiscalItemCod>'
     + '<NotaFiscalItemQtd>1</NotaFiscalItemQtd>'
     + '<NotaFiscalItemValorUnitario>'+valorTotal.toFixed(2)+'</NotaFiscalItemValorUnitario>'
     + '<NotaFiscalItemValorTotal>'+valorTotal.toFixed(2)+'</NotaFiscalItemValorTotal>'
