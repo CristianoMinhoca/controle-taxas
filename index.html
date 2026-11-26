@@ -1692,7 +1692,7 @@ async function criarDocumentoViaProxy(sessionId, empresa, soapPayload, tipoServi
     const descr = res.op_descr || res.error || '';
     const semOrcamento = descr.toLowerCase().includes('orçamento') || descr.toLowerCase().includes('orcamento') || descr.toLowerCase().includes('segurança') || descr.toLowerCase().includes('security') || descr.toLowerCase().includes('permissão');
     const msgErro = semOrcamento
-      ? `Orçamento insuficiente ou não configurado para esta competência. Verifique o orçamento no StarSoft e tente novamente.`
+      ? `Recusado pelo StarSoft na verificação de orçamento/permissão. Detalhe: ` + descr.substring(0,300)
       : descr || 'Falha ao criar documento';
     throw new Error(msgErro);
   }
