@@ -1766,7 +1766,13 @@ async function executarGerarDocs(){
     log(`\n📅 Competência: <strong style="color:#FCD34D">${linha.label}</strong> · Venc: ${linha.vencimento.split('-').reverse().join('/')}`, '#E2E8F0');
 
     for(const tipoAtual of tipos){
-      const crdsGrupo  = e.crds.filter(c=>c.tipo===tipoAtual);
+      let crdsGrupo  = e.crds.filter(c=>c.tipo===tipoAtual);
+      // TESTE (so com ?teste1crd=1 na URL): gera apenas TD-510 com o 1o CRD
+      if(new URLSearchParams(location.search).get('teste1crd')==='1'){
+        if(tipoAtual!=='510'){ continue; }
+        crdsGrupo = crdsGrupo.slice(0,1);
+        log('  🧪 MODO TESTE: apenas 1 CRD ('+(crdsGrupo[0]&&crdsGrupo[0].crd)+')', '#FCD34D');
+      }
       const valorTotal = crdsGrupo.reduce((s,c)=>s+(c.pessoas||0)*(c.taxa||0),0);
       if(valorTotal<=0){ log(`  ⏭ ${TIPO_LABEL[tipoAtual]}: sem valor, pulando`, '#475569'); continue; }
 
@@ -1785,7 +1791,30 @@ async function executarGerarDocs(){
 
         // Cria documento via proxy — REC sempre na empresa 18
         const empresaDoc = isSad ? e.cod : '18';
-        const res = await criarDocumentoViaProxy(sessionId, empresaDoc, payload, tipoServico);
+        let res;
+        if(isSad && new URLSearchParams(location.search).get('teste1crd')==='1'){
+          // TESTE: tenta variacoes do formato (so Pallas tem codigo com zero a esquerda)
+          const comPontos = p => p.replace(/<NotaFiscalRateioCRDCod>(\d{2})(\d{3})(\d{4})</g, '<NotaFiscalRateioCRDCod>$1.$2.$3<');
+          const emp2      = p => p.replace('<NotaFiscalEntradaEmpresa>'+e.cod+'<', '<NotaFiscalEntradaEmpresa>'+parseInt(e.cod,10)+'<');
+          const variantes = [
+            ['padrao (CRD sem pontos, empresa 02)', payload],
+            ['CRD COM pontos (02.203.0068)', comPontos(payload)],
+            ['empresa numerica (2)', emp2(payload)],
+            ['CRD com pontos + empresa 2', emp2(comPontos(payload))]
+          ];
+          let ultimoErro;
+          for(const [nome, pl] of variantes){
+            try{
+              log('  🧪 Tentando: '+nome, '#FCD34D');
+              res = await criarDocumentoViaProxy(sessionId, empresaDoc, pl, tipoServico);
+              log('  🧪 FUNCIONOU com: '+nome, '#86EFAC');
+              break;
+            }catch(er){ ultimoErro = er; log('     ✖ '+String(er.message).substring(0,160), '#FCA5A5'); }
+          }
+          if(!res) throw ultimoErro;
+        } else {
+          res = await criarDocumentoViaProxy(sessionId, empresaDoc, payload, tipoServico);
+        }
 
         log(`  ✅ <strong style="color:#86EFAC">CRIADO</strong> — Número: <strong style="color:#FCD34D">${res.numerSad || res.codigo}</strong> | UKey: ${res.ukey}`, '#86EFAC');
         log(`  🔍 op_codigo: ${res.codigo} | op_ukey: ${res.ukey}`, '#64748B');
